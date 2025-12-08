@@ -27,8 +27,11 @@ import org.keycloak.models.utils.HmacOTP;
 import org.keycloak.utils.TotpUtils;
 
 import jakarta.ws.rs.core.UriBuilder;
+
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -50,10 +53,10 @@ public class TotpBean {
     private final UserModel user;
 
     public TotpBean(KeycloakSession session, RealmModel realm, UserModel user, UriBuilder uriBuilder) {
-        this(session, realm, user, uriBuilder, null);
+        this(session, realm, user, uriBuilder, null, Map.of());
     }
 
-    public TotpBean(KeycloakSession session, RealmModel realm, UserModel user, UriBuilder uriBuilder, String secret) {
+    public TotpBean(KeycloakSession session, RealmModel realm, UserModel user, UriBuilder uriBuilder, String secret, Map<String, String> extensionParameters) {
         this.session = session;
         this.realm = realm;
         this.user = user;
@@ -71,7 +74,7 @@ public class TotpBean {
             this.totpSecret = secret;
         }
         this.totpSecretEncoded = TotpUtils.encode(totpSecret);
-        this.totpSecretQrCode = TotpUtils.qrCode(totpSecret, realm, user);
+        this.totpSecretQrCode = TotpUtils.qrCode(totpSecret, realm, user, extensionParameters);
 
         OTPPolicy otpPolicy = realm.getOTPPolicy();
         this.supportedApplications = session.getAllProviders(OTPApplicationProvider.class).stream()

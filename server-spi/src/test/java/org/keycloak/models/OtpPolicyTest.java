@@ -7,6 +7,7 @@ import org.keycloak.models.credential.OTPCredentialModel;
 import org.keycloak.models.utils.HmacOTP;
 
 import java.net.URI;
+import java.util.Map;
 
 public class OtpPolicyTest {
 
@@ -23,14 +24,14 @@ public class OtpPolicyTest {
     @Test
     public void keyUriShouldBeValidForRealmDisplayNameWithColon() {
 
-        String keyURI = totpPolicy.getKeyURI("Test:Realm", "tester", "secret");
+        String keyURI = totpPolicy.getKeyURI("Test:Realm", "tester", "secret", Map.of());
         Assert.assertEquals("Test Realm", getLabelComponent(keyURI));
     }
 
     @Test
     public void keyUriShouldBeValidForRealmDisplayNameWithSlash() {
 
-        String keyURI = totpPolicy.getKeyURI("Test/Realm", "tester", "secret");
+        String keyURI = totpPolicy.getKeyURI("Test/Realm", "tester", "secret", Map.of());
         Assert.assertEquals("Test/Realm", getLabelComponent(keyURI));
     }
 

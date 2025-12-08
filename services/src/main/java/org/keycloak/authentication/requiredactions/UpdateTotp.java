@@ -39,6 +39,8 @@ import org.keycloak.models.Constants;
 import org.keycloak.models.credential.OTPCredentialModel;
 import org.keycloak.models.utils.CredentialValidation;
 import org.keycloak.models.utils.FormMessage;
+import org.keycloak.protocol.zauth.ZauthSession;
+import org.keycloak.protocol.zauth.ZauthSessionManager;
 import org.keycloak.services.messages.Messages;
 import org.keycloak.services.validation.Validation;
 import org.keycloak.sessions.AuthenticationSessionModel;
@@ -46,6 +48,10 @@ import org.keycloak.utils.CredentialHelper;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
@@ -72,13 +78,19 @@ public class UpdateTotp implements RequiredActionProvider, RequiredActionFactory
 
     @Override
     public void processAction(RequiredActionContext context) {
-        EventBuilder event = context.getEvent();
-        event.event(EventType.UPDATE_CREDENTIAL);
         MultivaluedMap<String, String> formData = context.getHttpRequest().getDecodedFormParameters();
         String challengeResponse = formData.getFirst("totp");
         String totpSecret = formData.getFirst("totpSecret");
         String mode = formData.getFirst("mode");
         String userLabel = formData.getFirst("userLabel");
+        String logoutSessions = formData.getFirst("logout-sessions");
+
+        doProcessAction(context, totpSecret, userLabel, challengeResponse, mode, logoutSessions);
+    }
+
+    protected void doProcessAction(RequiredActionContext context, String totpSecret, String userLabel, String challengeResponse, String mode, String logoutSessions) {
+        EventBuilder event = context.getEvent();
+        event.event(EventType.UPDATE_CREDENTIAL);
 
         OTPPolicy policy = context.getRealm().getOTPPolicy();
         OTPCredentialModel credentialModel = OTPCredentialModel.createFromPolicy(context.getRealm(), totpSecret, userLabel);
@@ -113,7 +125,7 @@ public class UpdateTotp implements RequiredActionProvider, RequiredActionFactory
             return;
         }
 
-        if ("on".equals(formData.getFirst("logout-sessions"))) {
+        if ("on".equals(logoutSessions)) {
             AuthenticatorUtil.logoutOtherSessions(context);
         }
 

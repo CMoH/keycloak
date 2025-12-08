@@ -17,6 +17,7 @@
 
 package org.keycloak.models;
 
+import jakarta.ws.rs.core.UriBuilder;
 import org.jboss.logging.Logger;
 import org.keycloak.models.credential.OTPCredentialModel;
 import org.keycloak.models.utils.Base32;
@@ -145,12 +146,12 @@ public class OTPPolicy implements Serializable {
      * @param secret
      * @return the <code>otpauth://</code> URI
      */
-    public String getKeyURI(RealmModel realm, UserModel user, String secret) {
+    public String getKeyURI(RealmModel realm, UserModel user, String secret, Map<String, String> extensionParameters) {
 
         String issuerName = !StringUtil.isNullOrEmpty(realm.getDisplayName()) ? realm.getDisplayName() : realm.getName();
         String accountName = user.getUsername();
 
-        return getKeyURI(issuerName, accountName, secret);
+        return getKeyURI(issuerName, accountName, secret, extensionParameters);
     }
 
     /**
@@ -161,7 +162,7 @@ public class OTPPolicy implements Serializable {
      * @param secret
      * @return the <code>otpauth://</code> URI
      */
-    public String getKeyURI(String rawIssuerName, String rawAccountName, String secret) {
+    public String getKeyURI(String rawIssuerName, String rawAccountName, String secret, Map<String, String> extensionParameters) {
 
         String accountName = URLEncoder.encode(rawAccountName, UTF_8);
         /*
@@ -178,15 +179,19 @@ public class OTPPolicy implements Serializable {
          */
         String label = issuerName + ":" + accountName;
 
-        String parameters = "secret=" + Base32.encode(secret.getBytes()) //
-                            + "&digits=" + digits //
-                            + "&algorithm=" + algToKeyUriAlg.get(algorithm) //
-                            + "&issuer=" + issuerName;
+        StringBuilder parameters = new StringBuilder("secret=" + Base32.encode(secret.getBytes()) //
+                + "&digits=" + digits //
+                + "&algorithm=" + algToKeyUriAlg.get(algorithm) //
+                + "&issuer=" + issuerName);
 
         if (type.equals(OTPCredentialModel.HOTP)) {
-            parameters += "&counter=" + initialCounter;
+            parameters.append("&counter=").append(initialCounter);
         } else if (type.equals(OTPCredentialModel.TOTP)) {
-            parameters += "&period=" + period;
+            parameters.append("&period=").append(period);
+        }
+
+        for (Map.Entry<String, String> entry : extensionParameters.entrySet()) {
+            parameters.append("&").append(entry.getKey()).append("=").append(URLEncoder.encode(entry.getValue(), UTF_8));
         }
 
         return "otpauth://" + type + "/" + label + "?" + parameters;

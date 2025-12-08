@@ -21,12 +21,14 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import jakarta.ws.rs.core.UriBuilder;
 import org.keycloak.common.util.Base64;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.Base32;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Map;
 
 /**
  * @author <a href="mailto:sthorger@redhat.com">Stian Thorgersen</a>
@@ -45,9 +47,9 @@ public class TotpUtils {
         return sb.toString();
     }
 
-    public static String qrCode(String totpSecret, RealmModel realm, UserModel user) {
+    public static String qrCode(String totpSecret, RealmModel realm, UserModel user, Map<String, String> extensionParameters) {
         try {
-            String keyUri = realm.getOTPPolicy().getKeyURI(realm, user, totpSecret);
+            String keyUri = realm.getOTPPolicy().getKeyURI(realm, user, totpSecret, extensionParameters);
 
             int width = 246;
             int height = 246;
