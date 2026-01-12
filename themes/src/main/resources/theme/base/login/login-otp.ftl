@@ -55,5 +55,32 @@
                 </div>
             </div>
         </form>
+        <script>
+            function pollForExternalOtp() {
+                if ('${zauthSessionId}'.length == 0)
+                    return;
+                fetch(`${zauthUrl}/status?correlationId=${zauthSessionId}`)
+                    .then(response => {
+                        if (response.status === 200)
+                            return response.json()
+                        else
+                            return null;
+                    })
+                    .then(data => {
+                        if (data == null) {
+                            // exit polling
+                        } else if (data.status === 'READY') {
+                            if (data.otpCode != null)
+                                document.getElementById('otp').value = data.otpCode;
+                            setTimeout(() => {
+                                document.getElementById('kc-otp-login-form').submit();
+                            }, 500);
+                        } else if (data.status === 'PENDING') {
+                            setTimeout(pollForExternalOtp, 2000);
+                        }
+                    });
+            }
+            document.addEventListener('DOMContentLoaded', pollForExternalOtp);
+        </script>
     </#if>
 </@layout.registrationLayout>

@@ -29,18 +29,8 @@ public class ZauthSession {
      * The selected credentials ID submitted by the client.
      */
     private String receivedSelectedCredentialId;
-
-
-    /** The OTP mode received during authenticator registration. */
-    private String receivedMode;
-
     /** The user label received during authenticator registration. */
     private String receivedUserLabel;
-
-    /**
-     * The code was consumed by the authenticator.
-     */
-    private boolean consumed = false;
 
 
     public Instant getTimestamp() {
@@ -108,14 +98,6 @@ public class ZauthSession {
         this.receivedSelectedCredentialId = receivedSelectedCredentialId;
     }
 
-    public String getReceivedMode() {
-        return receivedMode;
-    }
-
-    public void setReceivedMode(String receivedMode) {
-        this.receivedMode = receivedMode;
-    }
-
     public String getReceivedUserLabel() {
         return receivedUserLabel;
     }
@@ -124,16 +106,8 @@ public class ZauthSession {
         this.receivedUserLabel = receivedUserLabel;
     }
 
-    public boolean isConsumed() {
-        return consumed;
-    }
-
     public boolean isExpired() {
         return receiveTimestamp != null && receiveTimestamp.isAfter(expirationTimestamp);
-    }
-
-    public void setConsumed(boolean consumed) {
-        this.consumed = consumed;
     }
 
     @Override
@@ -147,9 +121,7 @@ public class ZauthSession {
                 (receiveTimestamp == null ? "" : ", receiveTimestamp=" + receiveTimestamp) +
                 (receivedOtpCode == null ? "" : ", receivedOtpCode='" + receivedOtpCode + '\'') +
                 (receivedSelectedCredentialId == null ? "" : ", receivedSelectedCredentialId='" + receivedSelectedCredentialId + '\'') +
-                (receivedMode == null ? "" : ", receivedMode='" + receivedMode + '\'') +
                 (receivedUserLabel == null ? "" : ", receivedUserLabel='" + receivedUserLabel + '\'') +
-                ", consumed=" + consumed +
                 '}';
     }
 }

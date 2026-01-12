@@ -1,12 +1,31 @@
 package org.keycloak.protocol.zauth;
 
+/**
+ * Communications bean;
+ */
 public class ZauthDeviceRegistrationRequest {
 
+    /**
+     * The Firebase device token.
+     */
     private String deviceToken;
+    /**
+     * The OTA entry ID in the authenticator app.
+     * <p>
+     * Since authenticators can serve multiple OTA applications.
+     */
     private String serverCode;
+    /**
+     * The ZAuth correlation ID.
+     */
     private String correlationId;
-    private String mode;
+    /**
+     * The name of the OTP authenticator, to be seen in keycloak.
+     */
     private String userLabel;
+    /**
+     * Initial OTP code after parsing the QR code.
+     */
     private String otpCode;
     // TODO: private String publicKey;
 
@@ -34,14 +53,6 @@ public class ZauthDeviceRegistrationRequest {
         this.correlationId = correlationId;
     }
 
-    public String getMode() {
-        return mode;
-    }
-
-    public void setMode(String mode) {
-        this.mode = mode;
-    }
-
     public String getUserLabel() {
         return userLabel;
     }
@@ -58,14 +69,14 @@ public class ZauthDeviceRegistrationRequest {
         this.otpCode = otpCode;
     }
 
-
     @Override
     public String toString() {
         return "ZauthDeviceRegistrationRequest{" +
                 "deviceToken='" + deviceToken + '\'' +
                 ", serverCode='" + serverCode + '\'' +
-                ", userId='" + correlationId + '\'' +
-                ", otpCode='<hidden>'" +
+                ", correlationId='" + correlationId + '\'' +
+                ", userLabel='" + userLabel + '\'' +
+                ", otpCode='" + otpCode + '\'' +
                 '}';
     }
 }

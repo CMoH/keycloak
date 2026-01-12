@@ -73,7 +73,7 @@ import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.FormMessage;
 import org.keycloak.organization.forms.login.freemarker.model.OrganizationAwareIdentityProviderBean;
 import org.keycloak.protocol.oidc.OIDCLoginProtocol;
-import org.keycloak.protocol.zauth.ZauthRealmUtil;
+import org.keycloak.protocol.zauth.ZauthFormUtils;
 import org.keycloak.rar.AuthorizationDetails;
 import org.keycloak.representations.idm.OAuth2ErrorRepresentation;
 import org.keycloak.services.Urls;
@@ -258,7 +258,8 @@ public class FreeMarkerLoginFormsProvider implements LoginFormsProvider {
 
         switch (page) {
             case LOGIN_CONFIG_TOTP:
-                Map<String, String> zauthParameters = ZauthRealmUtil.buildZauthParameters(realm, getTotpUriBuilder().build());
+                ZauthFormUtils.addFormAttributes(authenticationSession, prepareBaseUriBuilder(true), attributes);
+                Map<String, String> zauthParameters = ZauthFormUtils.buildZauthParameters(authenticationSession, prepareBaseUriBuilder(true));
                 TotpBean totpBean = new TotpBean(session, realm, user, getTotpUriBuilder(), authenticationSession.getAuthNote(Constants.TOTP_SECRET_KEY), zauthParameters);
                 authenticationSession.setAuthNote(Constants.TOTP_SECRET_KEY, totpBean.getTotpSecret());
                 attributes.put("totp", totpBean);
@@ -300,6 +301,7 @@ public class FreeMarkerLoginFormsProvider implements LoginFormsProvider {
                 attributes.put("idpDisplayName", displayName);
                 break;
             case LOGIN_TOTP:
+                ZauthFormUtils.addFormAttributes(authenticationSession, prepareBaseUriBuilder(true), attributes);
                 attributes.put("otpLogin", new TotpLoginBean(session, realm, user, (String) this.attributes.get(OTPFormAuthenticator.SELECTED_OTP_CREDENTIAL_ID)));
                 break;
             case LOGIN_RESET_OTP:

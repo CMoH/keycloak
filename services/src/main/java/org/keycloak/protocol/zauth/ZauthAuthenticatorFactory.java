@@ -14,8 +14,25 @@ import static org.keycloak.provider.ProviderConfigProperty.STRING_TYPE;
 // SPI registered in org.keycloak.authentication.AuthenticatorFactory
 public class ZauthAuthenticatorFactory extends OTPFormAuthenticatorFactory {
 
-    public static final String PROVIDER_ID = "zauth-otp-form";
     public static final OTPFormAuthenticator SINGLETON = new ZauthAuthenticator();
+    public static final String PROVIDER_ID = "zauth-otp-form";
+    public static final String KEYCLOAK_ZAUTH_URL = "zauth-url";
+    /**
+     * The Google Application Credentials JSON.
+     * <p>
+     * Obtain the credentials as instructed at Firebase Documentation, page Send a Message using FCM HTTP v1 API, section
+     * <a href="https://firebase.google.com/docs/cloud-messaging/send/v1-api#provide-credentials-manually">Provide credentials manually</a>,
+     * next paste the contents of the JSON into this field.
+     * <p>
+     * They can be obtained also from your <em>Service accounts</em>> page in the <a href="https://console.firebase.google.com">Firebase Cloud Console</a>.
+     */
+    public static final String FIREBASE_APPLICATION_CREDENTIALS = "firebase_application_credentials";
+    /**
+     * The Firebase Database URL.
+     * <p>
+     * If missing or empty, we presume the {@link #FIREBASE_APPLICATION_CREDENTIALS} contains the service account token.
+     */
+    public static final String FIREBASE_DATABASE_URL = "firebase_database_url";
 
     @Override
     public Authenticator create(KeycloakSession session) {
@@ -38,11 +55,16 @@ public class ZauthAuthenticatorFactory extends OTPFormAuthenticatorFactory {
     }
 
     @Override
+    public boolean isConfigurable() {
+        return true;
+    }
+
+    @Override
     public List<ProviderConfigProperty> getConfigProperties() {
 
         ProviderConfigProperty firebaseCredentialsJson = new ProviderConfigProperty();
         firebaseCredentialsJson.setType(STRING_TYPE);
-        firebaseCredentialsJson.setName(ZauthFirebaseService.FIREBASE_APPLICATION_CREDENTIALS);
+        firebaseCredentialsJson.setName(FIREBASE_APPLICATION_CREDENTIALS);
         firebaseCredentialsJson.setLabel("Firebase Application Credentials");
         firebaseCredentialsJson.setHelpText(
                 "Obtain the credentials as instructed at Firebase Documentation, page Send a Message using FCM HTTP v1 API, section" +
@@ -53,12 +75,19 @@ public class ZauthAuthenticatorFactory extends OTPFormAuthenticatorFactory {
 
         ProviderConfigProperty firebaseDatabaseUrl = new ProviderConfigProperty();
         firebaseDatabaseUrl.setType(STRING_TYPE);
-        firebaseDatabaseUrl.setName(ZauthFirebaseService.FIREBASE_DATABASE_URL);
+        firebaseDatabaseUrl.setName(FIREBASE_DATABASE_URL);
         firebaseDatabaseUrl.setLabel("Firebase Database URL");
-        firebaseDatabaseUrl.setHelpText("TO, e.g. https://<DATABASE_NAME>.firebaseio.com/.\n" +
-                "Leave empty if the, Firebase Application Credentials contains the <em>Service account</em> token");
+        firebaseDatabaseUrl.setHelpText("For example, https://<DATABASE_NAME>.firebaseio.com/.\n" +
+                "Leave empty if the Firebase Application Credentials contains a <em>Service account</em> token");
 
-        return Arrays.asList(firebaseCredentialsJson, firebaseDatabaseUrl);
+        ProviderConfigProperty keycloakZauthUrl = new ProviderConfigProperty();
+        keycloakZauthUrl.setType(STRING_TYPE);
+        keycloakZauthUrl.setName(KEYCLOAK_ZAUTH_URL);
+        keycloakZauthUrl.setLabel("Keycloak ZAuth endpoint");
+        keycloakZauthUrl.setHelpText("The URL where the authenticator can reach Keycloak.\n" +
+                "Leave empty for autodetection");
+
+        return Arrays.asList(firebaseCredentialsJson, firebaseDatabaseUrl, keycloakZauthUrl);
     }
 
 }

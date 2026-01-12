@@ -8,7 +8,7 @@ public class ZauthSessionManager {
     private static final ZauthSessionManager SINGLETON = new ZauthSessionManager();
 
     private final Cache<String, ZauthSession> cache = CacheBuilder.newBuilder()
-            .expireAfterWrite(ZauthSession.ZAUTH_SESSION_DURATION) // TODO: set expiration timestamp according to the OTP policy
+            .expireAfterWrite(ZauthSession.ZAUTH_SESSION_DURATION.multipliedBy(5)) // TODO: set expiration timestamp according to the OTP policy
             .build();
 
     public static ZauthSessionManager getInstance() {

@@ -33,18 +33,20 @@ import java.util.List;
 public class ZauthAuthenticator extends OTPFormAuthenticator {
 
     public static final String ZAUTH_SESSION_ID = "zauth_session_id";
+    public static final String ZAUTH_VERIFICATION_STATUS = "zauth_verification_status";
+    public static final String STATUS_PENDING = "PENDING";
+    public static final String STATUS_READY = "READY";
 
     protected static final Logger logger = Logger.getLogger(ZauthAuthenticator.class);
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-        super.authenticate(context);
-
         RealmModel realm = context.getRealm();
         AuthenticationSessionModel authenticationSession = context.getAuthenticationSession();
         UserModel user = context.getUser();
         try {
-            ZauthFirebaseService zauthFirebaseService = new ZauthFirebaseService(realm);
+            String authenticatorAlias = context.getAuthenticatorConfig().getAlias();
+            ZauthFirebaseService zauthFirebaseService = new ZauthFirebaseService(realm, authenticatorAlias);
 
             String credentialsId = null;
             // TODO: how do we obtain the credentials ID for the current auth session, if they are custom?
@@ -53,20 +55,21 @@ public class ZauthAuthenticator extends OTPFormAuthenticator {
 
             ZauthSession zauthSession = zauthFirebaseService.sendNotification(context, realm, user, credentialsId);
             if (zauthSession != null) {
-                authenticationSession.setAuthNote(ZAUTH_SESSION_ID, zauthSession.getCorrelationId());
                 zauthSession.setKeycloakAuthenticationSessionId(authenticationSession.getParentSession().getId());
                 ZauthSessionManager.getInstance().addSession(zauthSession);
+                authenticationSession.setAuthNote(ZAUTH_SESSION_ID, zauthSession.getCorrelationId());
+                authenticationSession.setAuthNote(ZAUTH_VERIFICATION_STATUS, STATUS_PENDING);
             } else {
                 logger.tracef("zauth disabled for user %s from realm %s; falling back to plain OTP", user, realm);
             }
 
+            super.authenticate(context);
         } catch (Exception ex) {
             logger.warnf("failed to configure the zauth firebase service for realm %s", realm.getName(), ex);
             context.getEvent().user(user).error(Errors.INVALID_CONFIG);
             context.failure(AuthenticationFlowError.INTERNAL_ERROR);
         }
     }
-
 
     @Override
     public void action(AuthenticationFlowContext context) {
@@ -78,73 +81,16 @@ public class ZauthAuthenticator extends OTPFormAuthenticator {
             zauthSession = null;
         }
 
-        if (zauthSession == null || zauthSession.isConsumed()) {
+        if (zauthSession == null || zauthSession.isExpired() || StringUtil.isBlank(zauthSession.getReceivedOtpCode())) {
             validateOTP(context);
         } else {
-            validateOTPZauth(context, zauthSession);
-            if (zauthSession.isConsumed()) {
-                ZauthSessionManager.getInstance().removeSession(correlationId);
-            }
+            doValidateOTP(context, zauthSession.getReceivedOtpCode(), zauthSession.getReceivedSelectedCredentialId());
+            ZauthSessionManager.getInstance().removeSession(correlationId);
         }
-    }
-
-    public void validateOTPZauth(AuthenticationFlowContext context, ZauthSession zauthSession) {
-        String otp;
-        String credentialId;
-        if (StringUtil.isNullOrEmpty(zauthSession.getReceivedOtpCode()) || zauthSession.isExpired()) {
-            otp = null;
-            credentialId = null;
-        } else {
-            otp = zauthSession.getReceivedOtpCode();
-            credentialId = zauthSession.getReceivedSelectedCredentialId();
-            zauthSession.setConsumed(true);
-        }
-
-        // TODO: the code below is copied from OTPFormAuthenticator.validateOTP, which expects data as form parameters - worth a refactor, if zauth remains in keycloak's codebase
-        if (credentialId == null || credentialId.isEmpty()) {
-            OTPCredentialModel defaultOtpCredential = getCredentialProvider(context.getSession())
-                    .getDefaultCredential(context.getSession(), context.getRealm(), context.getUser());
-            credentialId = defaultOtpCredential == null ? "" : defaultOtpCredential.getId();
-        }
-        context.getEvent().detail(Details.SELECTED_CREDENTIAL_ID, credentialId);
-        context.form().setAttribute(SELECTED_OTP_CREDENTIAL_ID, credentialId);
-
-        UserModel userModel = context.getUser();
-        boolean userEnabled = enabledUser(context, userModel);
-        // the brute force lock might be lifted/user enabled in the meantime -> we need to clear the auth session note
-        if (userEnabled) {
-            context.getAuthenticationSession().removeAuthNote(AbstractUsernameFormAuthenticator.SESSION_INVALID);
-        }
-        if ("true".equals(context.getAuthenticationSession().getAuthNote(AbstractUsernameFormAuthenticator.SESSION_INVALID))) {
-            context.getEvent().user(context.getUser()).error(Errors.INVALID_AUTHENTICATION_SESSION);
-            // challenge already set by calling enabledUser() above
-            return;
-        }
-        if (!userEnabled) {
-            // error in context is set in enabledUser/isDisabledByBruteForce
-            context.getAuthenticationSession().setAuthNote(AbstractUsernameFormAuthenticator.SESSION_INVALID, "true");
-            return;
-        }
-
-        if (otp == null) {
-            Response challengeResponse = challenge(context, null);
-            context.challenge(challengeResponse);
-            return;
-        }
-        boolean valid = context.getUser().credentialManager().isValid(new UserCredentialModel(credentialId, getCredentialProvider(context.getSession()).getType(), otp));
-        if (!valid) {
-            context.getEvent().user(userModel)
-                    .error(Errors.INVALID_USER_CREDENTIALS);
-            Response challengeResponse = challenge(context, Messages.INVALID_TOTP, Validation.FIELD_OTP_CODE);
-            context.failureChallenge(AuthenticationFlowError.INVALID_CREDENTIALS, challengeResponse);
-            return;
-        }
-
-        context.success();
     }
 
     @Override
     public List<RequiredActionFactory> getRequiredActions(KeycloakSession session) {
-        return Collections.singletonList((ZauthUpdateTotp)session.getKeycloakSessionFactory().getProviderFactory(RequiredActionProvider.class, ZauthUpdateTotp.CONFIGURE_ZAUTH_OTP));
+        return Collections.singletonList((ZauthUpdateTotp)session.getKeycloakSessionFactory().getProviderFactory(RequiredActionProvider.class, UserModel.RequiredAction.CONFIGURE_TOTP.name()));
     }
 }

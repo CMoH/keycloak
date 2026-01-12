@@ -23,22 +23,6 @@ import java.util.UUID;
 
 public class ZauthFirebaseService {
 
-    /**
-     * The Google Application Credentials JSON.
-     * <p>
-     * Obtain the credentials as instructed at Firebase Documentation, page Send a Message using FCM HTTP v1 API, section
-     * <a href="https://firebase.google.com/docs/cloud-messaging/send/v1-api#provide-credentials-manually">Provide credentials manually</a>,
-     * next paste the contents of the JSON into this field.
-     * <p>
-     * They can be obtained also from your <em>Service accounts</em>> page in the <a href="https://console.firebase.google.com">Firebase Cloud Console</a>.
-     */
-    public static final String FIREBASE_APPLICATION_CREDENTIALS = "firebase_application_credentials";
-    /**
-     * The Firebase Database URL.
-     * <p>
-     * If missing or empty, we presume the {@link #FIREBASE_APPLICATION_CREDENTIALS} contains the service account token.
-     */
-    public static final String FIREBASE_DATABASE_URL = "firebase_database_url";
     public static final String ZAUTH_FIREBASE_DEVICE_TOKEN = "zauth_device_firebase_token";
     public static final String ZAUTH_SERVER_CODE = "zauth_server_code";
 
@@ -47,21 +31,28 @@ public class ZauthFirebaseService {
     private final FirebaseApp firebaseApp;
 
     // TODO: change to a caching create(realm) factory method
-    public ZauthFirebaseService(RealmModel realm) throws FirebaseException {
+    public ZauthFirebaseService(RealmModel realm, String appName) throws FirebaseException {
+        FirebaseApp app;
         try {
-            // https://firebase.google.com/docs/admin/setup?authuser=0#linux-or-macos
-            String refreshToken = realm.getAuthenticatorConfigById("zauth").getConfig().get(FIREBASE_APPLICATION_CREDENTIALS);
-            String databaseUrl = realm.getAuthenticatorConfigById("zauth").getConfig().get(FIREBASE_DATABASE_URL); // e.g. "https://<DATABASE_NAME>.firebaseio.com/"
-            GoogleCredentials credentials = GoogleCredentials.fromStream(new ByteArrayInputStream(refreshToken.getBytes(StandardCharsets.UTF_8)));
-            FirebaseOptions.Builder optionsBuilder = FirebaseOptions.builder()
-                    .setCredentials(credentials);
-            if (!StringUtil.isNullOrEmpty(databaseUrl)) {
-                optionsBuilder.setDatabaseUrl(databaseUrl);
+            app = FirebaseApp.getInstance(appName);
+        } catch (IllegalStateException ex) {
+            // does not exist
+            try {
+                // https://firebase.google.com/docs/admin/setup?authuser=0#linux-or-macos
+                String refreshToken = realm.getAuthenticatorConfigByAlias("zauth").getConfig().get(ZauthAuthenticatorFactory.FIREBASE_APPLICATION_CREDENTIALS);
+                String databaseUrl = realm.getAuthenticatorConfigByAlias("zauth").getConfig().get(ZauthAuthenticatorFactory.FIREBASE_DATABASE_URL); // e.g. "https://<DATABASE_NAME>.firebaseio.com/"
+                GoogleCredentials credentials = GoogleCredentials.fromStream(new ByteArrayInputStream(refreshToken.getBytes(StandardCharsets.UTF_8)));
+                FirebaseOptions.Builder optionsBuilder = FirebaseOptions.builder()
+                        .setCredentials(credentials);
+                if (!StringUtil.isNullOrEmpty(databaseUrl)) {
+                    optionsBuilder.setDatabaseUrl(databaseUrl);
+                }
+                app = FirebaseApp.initializeApp(optionsBuilder.build(), appName);
+            } catch (Exception e) {
+                throw new FirebaseException(ErrorCode.UNAVAILABLE, "failed to initialise firebase services", e);
             }
-            firebaseApp = FirebaseApp.initializeApp(optionsBuilder.build());
-        } catch (Exception e) {
-            throw new FirebaseException(ErrorCode.UNAVAILABLE, "failed to initialise firebase services", e);
         }
+        firebaseApp = app;
     }
 
     public ZauthSession sendNotification(AuthenticationFlowContext context, RealmModel realm, UserModel user, String credentialsId) throws FirebaseMessagingException {
@@ -87,7 +78,7 @@ public class ZauthFirebaseService {
                 .setToken(deviceFirebaseToken)
                 .putData("server_code", serverCode)
                 .putData("correlation_id", correlationId);
-        if (StringUtil.isNullOrEmpty(credentialsId)) {
+        if (StringUtil.isNotBlank(credentialsId)) {
             messageBuilder.putData("credentials_id", credentialsId);
         }
 
