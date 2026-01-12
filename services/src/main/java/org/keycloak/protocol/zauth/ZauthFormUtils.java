@@ -58,14 +58,14 @@ public class ZauthFormUtils {
      * @return
      */
     public static String getZauthEndpointUrl(RealmModel realm, UriBuilder uriBuilder) {
-//        AuthenticatorConfigModel zauthConfig = realm.getAuthenticatorConfigByAlias("zauth");
-//        if (zauthConfig == null) {
-//            return "";
-//        }
-//        String zauthUrlConfig = zauthConfig.getConfig().get(ZauthAuthenticatorFactory.KEYCLOAK_ZAUTH_URL);
-//        if (StringUtil.isNotBlank(zauthUrlConfig)) {
-//            return zauthUrlConfig;
-//        }
+        AuthenticatorConfigModel zauthConfig = realm.getAuthenticatorConfigByAlias("zauth");
+        if (zauthConfig == null) {
+            return "";
+        }
+        String zauthUrlConfig = zauthConfig.getConfig().get(ZauthAuthenticatorFactory.KEYCLOAK_ZAUTH_URL);
+        if (StringUtil.isNotBlank(zauthUrlConfig)) {
+            return zauthUrlConfig;
+        }
         return uriBuilder.path(RealmsResource.class).path("{realm-name}").path(ZauthEndpoint.class).replaceQuery(null).build(realm.getName()).toString();
 //        return Urls.realmBase(baseUri).path("{realm-name}").path(ZauthEndpoint.class).build(realm.getName());
     }
