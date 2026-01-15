@@ -1,4 +1,4 @@
-package org.keycloak.protocol.zauth;
+package org.keycloak.protocol.auth41;
 
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.authenticators.browser.OTPFormAuthenticator;
@@ -12,11 +12,11 @@ import java.util.List;
 import static org.keycloak.provider.ProviderConfigProperty.STRING_TYPE;
 
 // SPI registered in org.keycloak.authentication.AuthenticatorFactory
-public class ZauthAuthenticatorFactory extends OTPFormAuthenticatorFactory {
+public class Auth41AuthenticatorFactory extends OTPFormAuthenticatorFactory {
 
-    public static final OTPFormAuthenticator SINGLETON = new ZauthAuthenticator();
-    public static final String PROVIDER_ID = "zauth-otp-form";
-    public static final String KEYCLOAK_ZAUTH_URL = "zauth-url";
+    public static final OTPFormAuthenticator SINGLETON = new Auth41Authenticator();
+    public static final String PROVIDER_ID = "auth41-otp-form";
+    public static final String KEYCLOAK_AUTH41_URL = "auth41-url";
     /**
      * The Google Application Credentials JSON.
      * <p>
@@ -46,12 +46,12 @@ public class ZauthAuthenticatorFactory extends OTPFormAuthenticatorFactory {
 
     @Override
     public String getDisplayType() {
-        return "OTP Form with ZAuth";
+        return "OTP Form with Auth41";
     }
 
     @Override
     public String getHelpText() {
-        return "Validates a OTP on a separate OTP form, allowing OTP submission via the ZAuth protocol.";
+        return "Validates a OTP on a separate OTP form, allowing OTP submission via the Auth41 protocol.";
     }
 
     @Override
@@ -80,14 +80,14 @@ public class ZauthAuthenticatorFactory extends OTPFormAuthenticatorFactory {
         firebaseDatabaseUrl.setHelpText("For example, https://<DATABASE_NAME>.firebaseio.com/.\n" +
                 "Leave empty if the Firebase Application Credentials contains a <em>Service account</em> token");
 
-        ProviderConfigProperty keycloakZauthUrl = new ProviderConfigProperty();
-        keycloakZauthUrl.setType(STRING_TYPE);
-        keycloakZauthUrl.setName(KEYCLOAK_ZAUTH_URL);
-        keycloakZauthUrl.setLabel("Keycloak ZAuth endpoint");
-        keycloakZauthUrl.setHelpText("The URL where the authenticator can reach Keycloak.\n" +
+        ProviderConfigProperty keycloakAuth41Url = new ProviderConfigProperty();
+        keycloakAuth41Url.setType(STRING_TYPE);
+        keycloakAuth41Url.setName(KEYCLOAK_AUTH41_URL);
+        keycloakAuth41Url.setLabel("Keycloak Auth41 endpoint");
+        keycloakAuth41Url.setHelpText("The URL where the authenticator can reach Keycloak.\n" +
                 "Leave empty for autodetection");
 
-        return Arrays.asList(firebaseCredentialsJson, firebaseDatabaseUrl, keycloakZauthUrl);
+        return Arrays.asList(firebaseCredentialsJson, firebaseDatabaseUrl, keycloakAuth41Url);
     }
 
 }

@@ -39,8 +39,6 @@ import org.keycloak.models.Constants;
 import org.keycloak.models.credential.OTPCredentialModel;
 import org.keycloak.models.utils.CredentialValidation;
 import org.keycloak.models.utils.FormMessage;
-import org.keycloak.protocol.zauth.ZauthSession;
-import org.keycloak.protocol.zauth.ZauthSessionManager;
 import org.keycloak.services.messages.Messages;
 import org.keycloak.services.validation.Validation;
 import org.keycloak.sessions.AuthenticationSessionModel;
@@ -49,9 +47,6 @@ import org.keycloak.utils.CredentialHelper;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 /**

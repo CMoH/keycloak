@@ -1,4 +1,4 @@
-package org.keycloak.protocol.zauth;
+package org.keycloak.protocol.auth41;
 
 import io.quarkus.security.UnauthorizedException;
 import jakarta.annotation.Nonnull;
@@ -31,16 +31,16 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 
-@Path("zauth")
-public class ZauthEndpoint implements RealmResourceProvider {
+@Path("auth41")
+public class Auth41Endpoint implements RealmResourceProvider {
 
-    protected static final Logger logger = Logger.getLogger(ZauthEndpoint.class);
+    protected static final Logger logger = Logger.getLogger(Auth41Endpoint.class);
 
 //    private Cors cors;
 
     private final KeycloakSession session;
 
-    public ZauthEndpoint(KeycloakSession session) {
+    public Auth41Endpoint(KeycloakSession session) {
         this.session = session;
     }
 
@@ -57,7 +57,7 @@ public class ZauthEndpoint implements RealmResourceProvider {
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @NoCache
-    public void registerDevice(ZauthDeviceRegistrationRequest request) {
+    public void registerDevice(Auth41DeviceRegistrationRequest request) {
         logger.tracef("Processing device registration request %s", request);
 
         if (StringUtil.isBlank(request.getDeviceToken()) || StringUtil.isBlank(request.getServerCode()) ||
@@ -67,12 +67,12 @@ public class ZauthEndpoint implements RealmResourceProvider {
         }
 
         RealmModel realm = session.getContext().getRealm();
-        ZauthSession zauthSession = getZauthSession(request);
-        if (zauthSession == null || zauthSession.isExpired()) {
-            logger.tracef("registerDevice: no valid zauthSession in realm %s matching request %s", realm.getName(), request);
-            throw new BadRequestException("Invalid Zauth session");
+        Auth41Session auth41Session = getAuth41Session(request);
+        if (auth41Session == null || auth41Session.isExpired()) {
+            logger.tracef("registerDevice: no valid auth41Session in realm %s matching request %s", realm.getName(), request);
+            throw new BadRequestException("Invalid Auth41 session");
         }
-        AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, zauthSession);
+        AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, auth41Session);
         if (authSession == null) {
             throw new BadRequestException("Invalid authentication session");
         }
@@ -83,26 +83,26 @@ public class ZauthEndpoint implements RealmResourceProvider {
         }
 
         // user validated, we can submit the data
-        zauthSession.setReceivedUserLabel(request.getUserLabel());
-        zauthSession.setReceivedOtpCode(request.getOtpCode());
+        auth41Session.setReceivedUserLabel(request.getUserLabel());
+        auth41Session.setReceivedOtpCode(request.getOtpCode());
 
-        logger.tracef("registerDevice: zauth enabled for user %s in realm %s by request %s", user.getUsername(), realm.getName(), request);
-        authSession.setAuthNote(ZauthUpdateTotp.ZAUTH_REGISTRATION_STATUS, ZauthUpdateTotp.STATUS_READY);
+        logger.tracef("registerDevice: auth41 enabled for user %s in realm %s by request %s", user.getUsername(), realm.getName(), request);
+        authSession.setAuthNote(Auth41UpdateTotp.AUTH41_REGISTRATION_STATUS, Auth41UpdateTotp.STATUS_READY);
 
-        // TODO: the things should only happen if the OTP credentials were validated - move to ZauthUpdateTotp bottom-half
+        // TODO: the things should only happen if the OTP credentials were validated - move to Auth41UpdateTotp bottom-half
         // TODO: add these entries to the user GUI
-        user.setAttribute(ZauthFirebaseService.ZAUTH_FIREBASE_DEVICE_TOKEN, List.of(request.getDeviceToken()));
-        user.setAttribute(ZauthFirebaseService.ZAUTH_SERVER_CODE, List.of(request.getServerCode()));
+        user.setAttribute(Auth41FirebaseService.AUTH41_FIREBASE_DEVICE_TOKEN, List.of(request.getDeviceToken()));
+        user.setAttribute(Auth41FirebaseService.AUTH41_SERVER_CODE, List.of(request.getServerCode()));
     }
 
     @Path("update")
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @NoCache
-    public void updateDeviceRegistration(ZauthDeviceRegistrationRequest request) {
+    public void updateDeviceRegistration(Auth41DeviceRegistrationRequest request) {
         logger.tracef("Updating registration request %s", request);
 
-        // we don't need to correlate with a zauth session, so we don't have a correlation id
+        // we don't need to correlate with a auth41 session, so we don't have a correlation id
         if (StringUtil.isBlank(request.getDeviceToken()) || StringUtil.isBlank(request.getServerCode()) ||
                 StringUtil.isBlank(request.getOtpCode())) {
             logger.tracef("updateDeviceRegistration: invalid request %s", request);
@@ -122,8 +122,8 @@ public class ZauthEndpoint implements RealmResourceProvider {
             throw new UnauthorizedException("Invalid credentials");
         }
 
-        user.setAttribute(ZauthFirebaseService.ZAUTH_FIREBASE_DEVICE_TOKEN, List.of(request.getDeviceToken()));
-        logger.tracef("updateDeviceRegistration: zauth device token updated for user %s in realm %s by request %s", user.getUsername(), realm.getName(), request);
+        user.setAttribute(Auth41FirebaseService.AUTH41_FIREBASE_DEVICE_TOKEN, List.of(request.getDeviceToken()));
+        logger.tracef("updateDeviceRegistration: auth41 device token updated for user %s in realm %s by request %s", user.getUsername(), realm.getName(), request);
     }
 
     /**
@@ -137,8 +137,8 @@ public class ZauthEndpoint implements RealmResourceProvider {
     @Consumes(MediaType.APPLICATION_JSON)
     @NoCache
     public void verifyChallengeResponse(@QueryParam("correlationId") @Nonnull String correlationId,
-                                        @Nonnull ZauthChallengeResponse challengeResponse) {
-        logger.tracef("Verifying zauth with correlation id %s of challenge response %s", correlationId, challengeResponse);
+                                        @Nonnull Auth41ChallengeResponse challengeResponse) {
+        logger.tracef("Verifying auth41 with correlation id %s of challenge response %s", correlationId, challengeResponse);
 
         if (StringUtil.isBlank(challengeResponse.getOtpCode())) {
             throw new BadRequestException("Missing OTP code");
@@ -153,12 +153,12 @@ public class ZauthEndpoint implements RealmResourceProvider {
         if (realm.getOTPPolicy() == null) {
             throw new BadRequestException("Invalid OTP policy");
         }
-        ZauthSession zauthSession = ZauthSessionManager.getInstance().getSession(correlationId);
-        if (zauthSession == null) {
-            throw new BadRequestException("Invalid zauth session");
+        Auth41Session auth41Session = Auth41SessionManager.getInstance().getSession(correlationId);
+        if (auth41Session == null) {
+            throw new BadRequestException("Invalid auth41 session");
         }
 
-        AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, zauthSession);
+        AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, auth41Session);
         if (authSession == null) {
             throw new BadRequestException("Invalid authentication session");
         }
@@ -167,19 +167,19 @@ public class ZauthEndpoint implements RealmResourceProvider {
             throw new UnauthorizedException("Invalid user");
         }
 
-        zauthSession.setReceivedOtpCode(challengeResponse.getOtpCode());
-        zauthSession.setReceivedSelectedCredentialId(challengeResponse.getSelectedCredentialId());
-        zauthSession.setReceiveTimestamp(serverReceiveTimestamp);
+        auth41Session.setReceivedOtpCode(challengeResponse.getOtpCode());
+        auth41Session.setReceivedSelectedCredentialId(challengeResponse.getSelectedCredentialId());
+        auth41Session.setReceiveTimestamp(serverReceiveTimestamp);
 
-        logger.tracef("verify: zauth succeeded for user %s in realm %s by request %s", user.getUsername(), realm.getName());
-        authSession.setAuthNote(ZauthAuthenticator.ZAUTH_VERIFICATION_STATUS, ZauthAuthenticator.STATUS_READY);
+        logger.tracef("verify: auth41 succeeded for user %s in realm %s by request %s", user.getUsername(), realm.getName());
+        authSession.setAuthNote(Auth41Authenticator.AUTH41_VERIFICATION_STATUS, Auth41Authenticator.STATUS_READY);
     }
 
     @Path("status")
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @NoCache
-    public Map<String, String> zauthStatus(@QueryParam("correlationId") String correlationId) {
+    public Map<String, String> auth41Status(@QueryParam("correlationId") String correlationId) {
         RealmModel realm = session.getContext().getRealm();
         if (realm == null) {
             throw new NotFoundException();
@@ -187,54 +187,54 @@ public class ZauthEndpoint implements RealmResourceProvider {
         if (realm.getOTPPolicy() == null) {
             throw new BadRequestException("Invalid OTP policy");
         }
-        ZauthSession zauthSession = ZauthSessionManager.getInstance().getSession(correlationId);
-        if (zauthSession == null) {
+        Auth41Session auth41Session = Auth41SessionManager.getInstance().getSession(correlationId);
+        if (auth41Session == null) {
             // TODO: refresh the QR code if session expires?
-            logger.tracef("zauthStatus: no valid zauthSession in realm %s matching correlation ID %s", realm.getName(), correlationId);
-            throw new BadRequestException("Invalid Zauth session");
+            logger.tracef("auth41Status: no valid auth41Session in realm %s matching correlation ID %s", realm.getName(), correlationId);
+            throw new BadRequestException("Invalid Auth41 session");
         }
-        AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, zauthSession);
+        AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, auth41Session);
         if (authSession == null) {
             throw new BadRequestException("Invalid authentication session");
         }
 
-        String status = authSession.getAuthNote(ZauthUpdateTotp.ZAUTH_REGISTRATION_STATUS);
+        String status = authSession.getAuthNote(Auth41UpdateTotp.AUTH41_REGISTRATION_STATUS);
         if (status == null)
-            status = authSession.getAuthNote(ZauthAuthenticator.ZAUTH_VERIFICATION_STATUS);
+            status = authSession.getAuthNote(Auth41Authenticator.AUTH41_VERIFICATION_STATUS);
         if (status == null)
             return null;
 
         Map<String, String> result = new HashMap<>();
         result.put("status", status);
-        if (zauthSession.getReceivedOtpCode() != null) {
-            result.put("otpCode", zauthSession.getReceivedOtpCode());
+        if (auth41Session.getReceivedOtpCode() != null) {
+            result.put("otpCode", auth41Session.getReceivedOtpCode());
         }
-        if (zauthSession.getReceivedUserLabel() != null) {
-            result.put("userLabel", zauthSession.getReceivedUserLabel());
+        if (auth41Session.getReceivedUserLabel() != null) {
+            result.put("userLabel", auth41Session.getReceivedUserLabel());
         }
         return result;
     }
 
 
-    protected AuthenticationSessionModel findAuthenticationSessionModel(RealmModel realm, ZauthSession zauthSession) {
-        RootAuthenticationSessionModel rootAuthenticationSession = session.authenticationSessions().getRootAuthenticationSession(realm, zauthSession.getKeycloakAuthenticationSessionId());
+    protected AuthenticationSessionModel findAuthenticationSessionModel(RealmModel realm, Auth41Session auth41Session) {
+        RootAuthenticationSessionModel rootAuthenticationSession = session.authenticationSessions().getRootAuthenticationSession(realm, auth41Session.getKeycloakAuthenticationSessionId());
         if (rootAuthenticationSession == null) {
             return null;
         }
 
-        String correlationId = zauthSession.getCorrelationId();
+        String correlationId = auth41Session.getCorrelationId();
         return rootAuthenticationSession.getAuthenticationSessions().values().stream()
-                .filter(authenticationSessionModel -> correlationId.equals(authenticationSessionModel.getAuthNote(ZauthAuthenticator.ZAUTH_SESSION_ID)))
+                .filter(authenticationSessionModel -> correlationId.equals(authenticationSessionModel.getAuthNote(Auth41Authenticator.AUTH41_SESSION_ID)))
                 .findFirst()
                 .orElse(null);
     }
 
-    protected static ZauthSession getZauthSession(ZauthDeviceRegistrationRequest request) {
-        return ZauthSessionManager.getInstance().getSession(request.getCorrelationId());
+    protected static Auth41Session getAuth41Session(Auth41DeviceRegistrationRequest request) {
+        return Auth41SessionManager.getInstance().getSession(request.getCorrelationId());
     }
 
     protected UserModel getUserForDevice(RealmModel realm, String serverCode) {
-        List<UserModel> users = session.users().searchForUserByUserAttributeStream(realm, ZauthFirebaseService.ZAUTH_SERVER_CODE, serverCode)
+        List<UserModel> users = session.users().searchForUserByUserAttributeStream(realm, Auth41FirebaseService.AUTH41_SERVER_CODE, serverCode)
                 .limit(2)
                 .collect(Collectors.toList());
         if (users.isEmpty()) {

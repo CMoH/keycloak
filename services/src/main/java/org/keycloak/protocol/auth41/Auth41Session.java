@@ -1,14 +1,14 @@
-package org.keycloak.protocol.zauth;
+package org.keycloak.protocol.auth41;
 
 import java.time.Duration;
 import java.time.Instant;
 
 /**
- * A Zauth authentication session.
+ * A Auth41 authentication session.
  */
-public class ZauthSession {
+public class Auth41Session {
 
-    public static final Duration ZAUTH_SESSION_DURATION = Duration.ofMinutes(1);
+    public static final Duration AUTH41_SESSION_DURATION = Duration.ofMinutes(1);
 
     private Instant timestamp;
     private Instant expirationTimestamp;
@@ -112,7 +112,7 @@ public class ZauthSession {
 
     @Override
     public String toString() {
-        return "ZauthSession{" +
+        return "Auth41Session{" +
                 "timestamp=" + timestamp +
                 ", expirationTimestamp=" + expirationTimestamp +
                 ", serverCode='" + serverCode + '\'' +

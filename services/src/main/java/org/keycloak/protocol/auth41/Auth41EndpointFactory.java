@@ -1,6 +1,5 @@
-package org.keycloak.protocol.zauth;
+package org.keycloak.protocol.auth41;
 
-import com.sun.xml.ws.server.EndpointFactory;
 import org.keycloak.Config;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
@@ -8,9 +7,9 @@ import org.keycloak.services.resource.RealmResourceProvider;
 import org.keycloak.services.resource.RealmResourceProviderFactory;
 
 // SPI registered in org.keycloak.services.resource.RealmResourceProviderFactory
-public class ZauthEndpointFactory implements RealmResourceProviderFactory {
+public class Auth41EndpointFactory implements RealmResourceProviderFactory {
 
-    public static final String PROVIDER_ID = "zauth";
+    public static final String PROVIDER_ID = "auth41";
 
     @Override
     public String getId() {
@@ -19,7 +18,7 @@ public class ZauthEndpointFactory implements RealmResourceProviderFactory {
 
     @Override
     public RealmResourceProvider create(KeycloakSession session) {
-        return new ZauthEndpoint(session);
+        return new Auth41Endpoint(session);
     }
 
     @Override

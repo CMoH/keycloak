@@ -1,4 +1,4 @@
-package org.keycloak.protocol.zauth;
+package org.keycloak.protocol.auth41;
 
 import jakarta.ws.rs.core.Response;
 import org.keycloak.authentication.RequiredActionContext;
@@ -16,41 +16,41 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
-public class ZauthUpdateTotp extends UpdateTotp {
+public class Auth41UpdateTotp extends UpdateTotp {
 
-    public static final String CONFIGURE_ZAUTH_OTP = UserModel.RequiredAction.CONFIGURE_TOTP.name() + "zauth";
+    public static final String CONFIGURE_AUTH41_OTP = UserModel.RequiredAction.CONFIGURE_TOTP.name() + "auth41";
 
-    public static final String ZAUTH_REGISTRATION_STATUS = "zauth_registration_status";
+    public static final String AUTH41_REGISTRATION_STATUS = "auth41_registration_status";
     public static final String STATUS_PENDING = "PENDING";
     public static final String STATUS_READY = "READY";
 
     @Override
     public void requiredActionChallenge(RequiredActionContext context) {
         String correlationId = UUID.randomUUID().toString();
-        context.getAuthenticationSession().setAuthNote(ZauthAuthenticator.ZAUTH_SESSION_ID, correlationId);
-        context.getAuthenticationSession().setAuthNote(ZAUTH_REGISTRATION_STATUS, STATUS_PENDING);
+        context.getAuthenticationSession().setAuthNote(Auth41Authenticator.AUTH41_SESSION_ID, correlationId);
+        context.getAuthenticationSession().setAuthNote(AUTH41_REGISTRATION_STATUS, STATUS_PENDING);
 
         super.requiredActionChallenge(context);
 
-        ZauthSession zauthSession = new ZauthSession();
-        zauthSession.setTimestamp(Instant.now());
-        zauthSession.setExpirationTimestamp(Instant.now().plus(Duration.ofMinutes(1))); // TODO: get this from the OTP policy settings
-        zauthSession.setCorrelationId(correlationId);
-        zauthSession.setKeycloakAuthenticationSessionId(context.getAuthenticationSession().getParentSession().getId());
-        ZauthSessionManager.getInstance().addSession(zauthSession);
+        Auth41Session auth41Session = new Auth41Session();
+        auth41Session.setTimestamp(Instant.now());
+        auth41Session.setExpirationTimestamp(Instant.now().plus(Duration.ofMinutes(1))); // TODO: get this from the OTP policy settings
+        auth41Session.setCorrelationId(correlationId);
+        auth41Session.setKeycloakAuthenticationSessionId(context.getAuthenticationSession().getParentSession().getId());
+        Auth41SessionManager.getInstance().addSession(auth41Session);
     }
 
     @Override
     public void processAction(RequiredActionContext context) {
         AuthenticationSessionModel authenticationSession = context.getAuthenticationSession();
-        String zauthSessionId = authenticationSession.getAuthNote(ZauthAuthenticator.ZAUTH_SESSION_ID);
-        if (zauthSessionId == null) {
+        String auth41SessionId = authenticationSession.getAuthNote(Auth41Authenticator.AUTH41_SESSION_ID);
+        if (auth41SessionId == null) {
             super.processAction(context);
             return;
         }
 
-        ZauthSession zauthSession = ZauthSessionManager.getInstance().getSession(zauthSessionId);
-        if (zauthSession == null || zauthSession.isExpired()) {
+        Auth41Session auth41Session = Auth41SessionManager.getInstance().getSession(auth41SessionId);
+        if (auth41Session == null || auth41Session.isExpired()) {
             Response challenge = context.form()
                     .addError(new FormMessage(Validation.FIELD_OTP_LABEL, Messages.INVALID_TOTP))
                     .createResponse(UserModel.RequiredAction.CONFIGURE_TOTP);
@@ -58,18 +58,18 @@ public class ZauthUpdateTotp extends UpdateTotp {
             return;
         }
 
-        String challengeResponse = zauthSession.getReceivedOtpCode(); // formData.getFirst("totp");
+        String challengeResponse = auth41Session.getReceivedOtpCode(); // formData.getFirst("totp");
         String totpSecret = authenticationSession.getAuthNote(Constants.TOTP_SECRET_KEY);  // formData.getFirst("totpSecret");
-        String userLabel = zauthSession.getReceivedUserLabel(); // formData.getFirst("userLabel");
+        String userLabel = auth41Session.getReceivedUserLabel(); // formData.getFirst("userLabel");
         String logoutSessions = "off"; // formData.getFirst("logout-sessions");
 
         doProcessAction(context, totpSecret, userLabel, challengeResponse, "", logoutSessions);
 
         // not really needed, so skip removing the note
-        authenticationSession.removeAuthNote(ZAUTH_REGISTRATION_STATUS);
+        authenticationSession.removeAuthNote(AUTH41_REGISTRATION_STATUS);
 
         if (context.getStatus() == RequiredActionContext.Status.SUCCESS) {
-            // TODO: move things from ZauthEndpoint
+            // TODO: move things from Auth41Endpoint
         }
     }
 

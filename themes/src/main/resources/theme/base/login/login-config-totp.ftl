@@ -113,9 +113,9 @@
 
         <script>
             function pollForExternalOtp() {
-                if ('${zauthSessionId}'.length == 0)
+                if ('${auth41SessionId}'.length == 0)
                     return;
-                fetch(`${zauthUrl}/status?correlationId=${zauthSessionId}`)
+                fetch(`${auth41Url}/status?correlationId=${auth41SessionId}`)
                     .then(response => {
                         if (response.status === 200)
                             return response.json()

@@ -1,4 +1,4 @@
-package org.keycloak.protocol.zauth;
+package org.keycloak.protocol.auth41;
 
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.ErrorCode;
@@ -21,17 +21,17 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-public class ZauthFirebaseService {
+public class Auth41FirebaseService {
 
-    public static final String ZAUTH_FIREBASE_DEVICE_TOKEN = "zauth_device_firebase_token";
-    public static final String ZAUTH_SERVER_CODE = "zauth_server_code";
+    public static final String AUTH41_FIREBASE_DEVICE_TOKEN = "auth41_device_firebase_token";
+    public static final String AUTH41_SERVER_CODE = "auth41_server_code";
 
-    protected static final Logger logger = Logger.getLogger(ZauthFirebaseService.class);
+    protected static final Logger logger = Logger.getLogger(Auth41FirebaseService.class);
 
     private final FirebaseApp firebaseApp;
 
     // TODO: change to a caching create(realm) factory method
-    public ZauthFirebaseService(RealmModel realm, String appName) throws FirebaseException {
+    public Auth41FirebaseService(RealmModel realm, String appName) throws FirebaseException {
         FirebaseApp app;
         try {
             app = FirebaseApp.getInstance(appName);
@@ -39,8 +39,8 @@ public class ZauthFirebaseService {
             // does not exist
             try {
                 // https://firebase.google.com/docs/admin/setup?authuser=0#linux-or-macos
-                String refreshToken = realm.getAuthenticatorConfigByAlias("zauth").getConfig().get(ZauthAuthenticatorFactory.FIREBASE_APPLICATION_CREDENTIALS);
-                String databaseUrl = realm.getAuthenticatorConfigByAlias("zauth").getConfig().get(ZauthAuthenticatorFactory.FIREBASE_DATABASE_URL); // e.g. "https://<DATABASE_NAME>.firebaseio.com/"
+                String refreshToken = realm.getAuthenticatorConfigByAlias("auth41").getConfig().get(Auth41AuthenticatorFactory.FIREBASE_APPLICATION_CREDENTIALS);
+                String databaseUrl = realm.getAuthenticatorConfigByAlias("auth41").getConfig().get(Auth41AuthenticatorFactory.FIREBASE_DATABASE_URL); // e.g. "https://<DATABASE_NAME>.firebaseio.com/"
                 GoogleCredentials credentials = GoogleCredentials.fromStream(new ByteArrayInputStream(refreshToken.getBytes(StandardCharsets.UTF_8)));
                 FirebaseOptions.Builder optionsBuilder = FirebaseOptions.builder()
                         .setCredentials(credentials);
@@ -55,12 +55,12 @@ public class ZauthFirebaseService {
         firebaseApp = app;
     }
 
-    public ZauthSession sendNotification(AuthenticationFlowContext context, RealmModel realm, UserModel user, String credentialsId) throws FirebaseMessagingException {
+    public Auth41Session sendNotification(AuthenticationFlowContext context, RealmModel realm, UserModel user, String credentialsId) throws FirebaseMessagingException {
 
         // TODO: set the device_token and the freeotp entry server_code during registration
 
-        List<String> deviceFirebaseTokens = user.getAttributes().get(ZAUTH_FIREBASE_DEVICE_TOKEN); // This registration token comes from the client FCM SDKs.
-        List<String> serverCodes = user.getAttributes().get(ZAUTH_SERVER_CODE);
+        List<String> deviceFirebaseTokens = user.getAttributes().get(AUTH41_FIREBASE_DEVICE_TOKEN); // This registration token comes from the client FCM SDKs.
+        List<String> serverCodes = user.getAttributes().get(AUTH41_SERVER_CODE);
         if (CollectionUtil.isEmpty(deviceFirebaseTokens) || CollectionUtil.isEmpty(serverCodes)) {
             logger.tracef("no device token or server_code for realm %s, user %s", realm.getName(), user.getUsername());
             return null;
@@ -87,14 +87,14 @@ public class ZauthFirebaseService {
         String messageId = FirebaseMessaging.getInstance(firebaseApp).send(messageBuilder.build());
 
         Instant now = Instant.now();
-        ZauthSession zauthSession = new ZauthSession();
-        zauthSession.setTimestamp(now);
-        zauthSession.setExpirationTimestamp(now.plus(ZauthSession.ZAUTH_SESSION_DURATION)); // TODO: set expiration timestamp according to the OTP policy
-        zauthSession.setServerCode(serverCode);
-        zauthSession.setCorrelationId(correlationId);
+        Auth41Session auth41Session = new Auth41Session();
+        auth41Session.setTimestamp(now);
+        auth41Session.setExpirationTimestamp(now.plus(Auth41Session.AUTH41_SESSION_DURATION)); // TODO: set expiration timestamp according to the OTP policy
+        auth41Session.setServerCode(serverCode);
+        auth41Session.setCorrelationId(correlationId);
 
-        logger.tracef("sent notification %s with correlation id %s for user %s in realm %s -> new zauth session %s", messageId, correlationId, user.getUsername(), realm.getName(), zauthSession);
+        logger.tracef("sent notification %s with correlation id %s for user %s in realm %s -> new auth41 session %s", messageId, correlationId, user.getUsername(), realm.getName(), auth41Session);
 
-        return zauthSession;
+        return auth41Session;
     }
 }

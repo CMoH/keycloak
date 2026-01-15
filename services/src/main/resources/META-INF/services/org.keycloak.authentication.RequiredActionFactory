@@ -29,4 +29,4 @@ org.keycloak.authentication.requiredactions.VerifyUserProfile
 org.keycloak.authentication.requiredactions.RecoveryAuthnCodesAction
 org.keycloak.authentication.requiredactions.UpdateEmail
 org.keycloak.broker.provider.IdpLinkAction
-org.keycloak.protocol.zauth.ZauthUpdateTotp
+org.keycloak.protocol.auth41.Auth41UpdateTotp
