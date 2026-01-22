@@ -6,6 +6,7 @@ import org.keycloak.authentication.RequiredActionProvider;
 import org.keycloak.authentication.requiredactions.UpdateTotp;
 import org.keycloak.models.Constants;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.FormMessage;
 import org.keycloak.services.messages.Messages;
@@ -36,6 +37,7 @@ public class Auth41UpdateTotp extends UpdateTotp {
         auth41Session.setTimestamp(Instant.now());
         auth41Session.setExpirationTimestamp(Instant.now().plus(Duration.ofMinutes(1))); // TODO: get this from the OTP policy settings
         auth41Session.setCorrelationId(correlationId);
+        auth41Session.setRealmId(context.getRealm().getId());
         auth41Session.setKeycloakAuthenticationSessionId(context.getAuthenticationSession().getParentSession().getId());
         Auth41SessionManager.getInstance().addSession(auth41Session);
     }
@@ -49,8 +51,9 @@ public class Auth41UpdateTotp extends UpdateTotp {
             return;
         }
 
+        RealmModel realm = authenticationSession.getRealm();
         Auth41Session auth41Session = Auth41SessionManager.getInstance().getSession(auth41SessionId);
-        if (auth41Session == null || auth41Session.isExpired()) {
+        if (auth41Session == null || auth41Session.isExpired() || !realm.getId().equals(auth41Session.getRealmId())) {
             Response challenge = context.form()
                     .addError(new FormMessage(Validation.FIELD_OTP_LABEL, Messages.INVALID_TOTP))
                     .createResponse(UserModel.RequiredAction.CONFIGURE_TOTP);

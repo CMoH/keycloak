@@ -12,6 +12,7 @@ public class Auth41Session {
 
     private Instant timestamp;
     private Instant expirationTimestamp;
+    private String realmId;
     private String correlationId;
     private String serverCode;
 
@@ -49,6 +50,13 @@ public class Auth41Session {
         this.expirationTimestamp = expirationTimestamp;
     }
 
+    public String getRealmId() {
+        return realmId;
+    }
+
+    public void setRealmId(String realmId) {
+        this.realmId = realmId;
+    }
 
     public String getCorrelationId() {
         return correlationId;
@@ -117,6 +125,7 @@ public class Auth41Session {
                 ", expirationTimestamp=" + expirationTimestamp +
                 ", serverCode='" + serverCode + '\'' +
                 ", correlationId='" + correlationId + '\'' +
+                ", realmId='" + realmId + '\'' +
                 ", keycloakAuthenticationSessionId='" + keycloakAuthenticationSessionId + '\'' +
                 (receiveTimestamp == null ? "" : ", receiveTimestamp=" + receiveTimestamp) +
                 (receivedOtpCode == null ? "" : ", receivedOtpCode='" + receivedOtpCode + '\'') +

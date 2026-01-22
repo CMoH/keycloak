@@ -74,7 +74,12 @@ public class Auth41Authenticator extends OTPFormAuthenticator {
             auth41Session = null;
         }
 
+        if (auth41Session != null && !context.getRealm().getId().equals(auth41Session.getRealmId())) {
+            auth41Session = null;
+        }
+
         if (auth41Session == null || auth41Session.isExpired() || StringUtil.isBlank(auth41Session.getReceivedOtpCode())) {
+            // fallback to form-based authentication
             validateOTP(context);
         } else {
             doValidateOTP(context, auth41Session.getReceivedOtpCode(), auth41Session.getReceivedSelectedCredentialId());

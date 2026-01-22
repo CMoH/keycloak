@@ -92,6 +92,7 @@ public class Auth41FirebaseService {
         auth41Session.setExpirationTimestamp(now.plus(Auth41Session.AUTH41_SESSION_DURATION)); // TODO: set expiration timestamp according to the OTP policy
         auth41Session.setServerCode(serverCode);
         auth41Session.setCorrelationId(correlationId);
+        auth41Session.setRealmId(realm.getId());
 
         logger.tracef("sent notification %s with correlation id %s for user %s in realm %s -> new auth41 session %s", messageId, correlationId, user.getUsername(), realm.getName(), auth41Session);
 

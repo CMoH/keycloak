@@ -67,9 +67,14 @@ public class Auth41Endpoint implements RealmResourceProvider {
         }
 
         RealmModel realm = session.getContext().getRealm();
-        Auth41Session auth41Session = getAuth41Session(request);
+        Auth41Session auth41Session = Auth41SessionManager.getInstance().getSession(request.getCorrelationId());
         if (auth41Session == null || auth41Session.isExpired()) {
             logger.tracef("registerDevice: no valid auth41Session in realm %s matching request %s", realm.getName(), request);
+            throw new BadRequestException("Invalid Auth41 session");
+        }
+        if (!realm.getId().equals(auth41Session.getRealmId())) {
+            // TODO: notify intrusion detection system within keycloak
+            logger.tracef("auth41Status: realm mismatch within request %s against realm %s (id=%s)", request, realm.getName(), realm.getId());
             throw new BadRequestException("Invalid Auth41 session");
         }
         AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, auth41Session);
@@ -157,6 +162,11 @@ public class Auth41Endpoint implements RealmResourceProvider {
         if (auth41Session == null) {
             throw new BadRequestException("Invalid auth41 session");
         }
+        if (!realm.getId().equals(auth41Session.getRealmId())) {
+            // TODO: notify intrusion detection system within keycloak
+            logger.tracef("auth41Status: realm mismatch for correlation id %s against realm %s (id=%s)", correlationId, realm.getName(), realm.getId());
+            throw new BadRequestException("Invalid Auth41 session");
+        }
 
         AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, auth41Session);
         if (authSession == null) {
@@ -193,6 +203,11 @@ public class Auth41Endpoint implements RealmResourceProvider {
             logger.tracef("auth41Status: no valid auth41Session in realm %s matching correlation ID %s", realm.getName(), correlationId);
             throw new BadRequestException("Invalid Auth41 session");
         }
+        if (!realm.getId().equals(auth41Session.getRealmId())) {
+            // TODO: notify intrusion detection system within keycloak
+            logger.tracef("auth41Status: realm mismatch for correlation id %s against realm %s (id=%s)", correlationId, realm.getName(), realm.getId());
+            throw new BadRequestException("Invalid Auth41 session");
+        }
         AuthenticationSessionModel authSession = findAuthenticationSessionModel(realm, auth41Session);
         if (authSession == null) {
             throw new BadRequestException("Invalid authentication session");
@@ -227,10 +242,6 @@ public class Auth41Endpoint implements RealmResourceProvider {
                 .filter(authenticationSessionModel -> correlationId.equals(authenticationSessionModel.getAuthNote(Auth41Authenticator.AUTH41_SESSION_ID)))
                 .findFirst()
                 .orElse(null);
-    }
-
-    protected static Auth41Session getAuth41Session(Auth41DeviceRegistrationRequest request) {
-        return Auth41SessionManager.getInstance().getSession(request.getCorrelationId());
     }
 
     protected UserModel getUserForDevice(RealmModel realm, String serverCode) {
